@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tauri-app",
+  "productName": "read-lite",
   "version": "0.1.0",
-  "identifier": "com.ckd.tauri-app",
+  "identifier": "com.ckd.read-lite",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
