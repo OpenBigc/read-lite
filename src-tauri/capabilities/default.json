@@ -13,6 +13,10 @@
     "core:window:allow-set-position",
     "core:window:allow-start-dragging",
     "opener:default",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "https://*" }, { "url": "http://*" }]
+    }
   ]
 }

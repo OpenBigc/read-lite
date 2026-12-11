@@ -26,3 +26,6 @@ dist-ssr
 # local app run logs
 app_stderr.txt
 app_stdout.txt
+
+vite_err.txt
+vite_out.txt

@@ -6,6 +6,7 @@
 
 import { classifySelection, type SelectionMode } from "./classify";
 import { parsePartialJson } from "./partial-json";
+import { httpFetch } from "./http";
 import {
   DICTIONARY_SYSTEM_PROMPT,
   DICTIONARY_NO_CONTEXT_SYSTEM_PROMPT,
@@ -103,25 +104,35 @@ export async function runSelection(
   const mode = classifySelection(input.text);
   const messages = buildMessages(mode, input, config);
 
-  const body = {
+  const baseBody = {
     model: config.modelId,
     messages,
     stream: true,
     temperature: mode === "dictionary" ? 0.2 : 0.3,
-    ...(mode === "dictionary"
-      ? { response_format: { type: "json_object" as const } }
-      : {}),
   };
 
-  const res = await fetch(chatCompletionsUrl(config.baseUrl), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    body: JSON.stringify(body),
-    signal,
-  });
+  const post = (body: object) =>
+    httpFetch(chatCompletionsUrl(config.baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+
+  let res = await post(
+    mode === "dictionary"
+      ? { ...baseBody, response_format: { type: "json_object" } }
+      : baseBody,
+  );
+  // Some OpenAI-compatible providers reject response_format; retry without it.
+  // The prompt alone still asks for a bare JSON object.
+  if (mode === "dictionary" && (res.status === 400 || res.status === 422)) {
+    await safeText(res);
+    res = await post(baseBody);
+  }
 
   if (!res.ok || !res.body) {
     const errText = await safeText(res);
@@ -197,7 +208,7 @@ async function safeText(res: Response): Promise<string> {
 /** Connectivity test: a tiny non-streaming request. Returns an error string or null on success. */
 export async function testConnection(config: ApiConfig): Promise<string | null> {
   try {
-    const res = await fetch(chatCompletionsUrl(config.baseUrl), {
+    const res = await httpFetch(chatCompletionsUrl(config.baseUrl), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
