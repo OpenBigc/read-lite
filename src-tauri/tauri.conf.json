@@ -12,9 +12,29 @@
   "app": {
     "windows": [
       {
-        "title": "tauri-app",
-        "width": 800,
-        "height": 600
+        "label": "popup",
+        "title": "read-lite",
+        "url": "/?window=popup",
+        "width": 380,
+        "height": 340,
+        "decorations": false,
+        "transparent": true,
+        "visible": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "focus": false,
+        "shadow": false
+      },
+      {
+        "label": "settings",
+        "title": "read-lite 设置",
+        "url": "/?window=settings",
+        "width": 540,
+        "height": 620,
+        "visible": false,
+        "resizable": true,
+        "center": true
       }
     ],
     "security": {
