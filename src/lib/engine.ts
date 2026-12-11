@@ -60,6 +60,12 @@ function chatCompletionsUrl(baseUrl: string): string {
   return `${base}/chat/completions`;
 }
 
+function modelsUrl(baseUrl: string): string {
+  // Derive the /models endpoint from whatever the user typed as the base.
+  let base = normalizeBaseUrl(baseUrl).replace(/\/chat\/completions$/, "");
+  return `${base}/models`;
+}
+
 function buildMessages(
   mode: SelectionMode,
   input: EngineInput,
@@ -228,4 +234,63 @@ export async function testConnection(config: ApiConfig): Promise<string | null> 
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   }
+}
+
+export interface ModelListResult {
+  models: string[];
+  error: string | null;
+}
+
+/**
+ * Fetch the available model IDs from the OpenAI-compatible `/models` endpoint.
+ * Returns a sorted id list, or an error string when the request fails.
+ */
+export async function listModels(
+  config: Pick<ApiConfig, "baseUrl" | "apiKey">,
+): Promise<ModelListResult> {
+  try {
+    const res = await httpFetch(modelsUrl(config.baseUrl), {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+    });
+    if (!res.ok) {
+      return {
+        models: [],
+        error: `HTTP ${res.status}: ${(await safeText(res)) || res.statusText}`,
+      };
+    }
+    const json = (await res.json()) as unknown;
+    const ids = extractModelIds(json);
+    if (ids.length === 0) {
+      return { models: [], error: "响应中没有找到模型列表" };
+    }
+    return { models: ids, error: null };
+  } catch (e) {
+    return { models: [], error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+function extractModelIds(json: unknown): string[] {
+  // Standard OpenAI shape: { data: [{ id }] }. Some providers return a bare
+  // array or { models: [...] }.
+  const root = json as { data?: unknown; models?: unknown };
+  const arr = Array.isArray(json)
+    ? json
+    : Array.isArray(root?.data)
+      ? root.data
+      : Array.isArray(root?.models)
+        ? root.models
+        : [];
+  const ids = arr
+    .map((m) =>
+      typeof m === "string"
+        ? m
+        : m && typeof m === "object" && typeof (m as { id?: unknown }).id === "string"
+          ? (m as { id: string }).id
+          : null,
+    )
+    .filter((x): x is string => !!x);
+  return Array.from(new Set(ids)).sort((a, b) => a.localeCompare(b));
 }

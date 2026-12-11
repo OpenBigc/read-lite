@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { testConnection, type ApiConfig } from "../lib/engine";
+import { testConnection, listModels, type ApiConfig } from "../lib/engine";
 
 interface Settings {
   apiBaseUrl: string;
@@ -34,6 +34,9 @@ export function Settings() {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  const [fetchingModels, setFetchingModels] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const shortcutRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -74,12 +77,28 @@ export function Settings() {
     const cfg: ApiConfig = {
       baseUrl: s.apiBaseUrl,
       apiKey: s.apiKey,
-      modelId: s.modelId,
       targetLanguage: s.targetLanguage,
+      modelId: s.modelId,
     };
     const err = await testConnection(cfg);
     setTestResult(err === null ? "ok" : err);
     setTesting(false);
+  };
+
+  const fetchModels = async () => {
+    setFetchingModels(true);
+    setModelsError(null);
+    const { models: ids, error } = await listModels({
+      baseUrl: s.apiBaseUrl,
+      apiKey: s.apiKey,
+    });
+    setModels(ids);
+    setModelsError(error);
+    // Auto-select the first model if none is set yet.
+    if (ids.length > 0 && !ids.includes(s.modelId)) {
+      update("modelId", ids[0]);
+    }
+    setFetchingModels(false);
   };
 
   // Capture a shortcut combo from keypress.
@@ -122,12 +141,31 @@ export function Settings() {
 
       <label className="rl-field">
         <span>Model ID</span>
-        <input
-          type="text"
-          value={s.modelId}
-          placeholder="gpt-4o-mini"
-          onChange={(e) => update("modelId", e.target.value)}
-        />
+        <div className="rl-model-row">
+          <input
+            type="text"
+            list="rl-model-list"
+            value={s.modelId}
+            placeholder="gpt-4o-mini"
+            onChange={(e) => update("modelId", e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={fetchModels}
+            disabled={fetchingModels}
+          >
+            {fetchingModels ? "获取中…" : "获取模型"}
+          </button>
+          <datalist id="rl-model-list">
+            {models.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </div>
+        {modelsError && <small className="rl-test-err">{modelsError}</small>}
+        {!modelsError && models.length > 0 && (
+          <small className="rl-hint">已获取 {models.length} 个模型，点输入框可选择</small>
+        )}
       </label>
 
       <label className="rl-field">

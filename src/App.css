@@ -234,6 +234,38 @@ body {
   border-color: var(--rl-accent);
 }
 
+.rl-model-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.rl-model-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-model-row button {
+  white-space: nowrap;
+  background: var(--rl-bg);
+  color: var(--rl-fg);
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rl-model-row button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.rl-hint {
+  color: var(--rl-muted, #888);
+  font-size: 12px;
+}
+
 .rl-field.rl-row {
   flex-direction: row;
   align-items: center;

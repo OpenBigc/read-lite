@@ -5,6 +5,7 @@ description = "Cross-platform lightweight AI selection dictionary & translator"
 authors = ["Read Lite Contributors"]
 license = "GPL-3.0-only"
 edition = "2024"
+default-run = "read-lite"
 
 [lib]
 name = "read_lite_lib"
